@@ -1,0 +1,58 @@
+services:
+  user-service:
+    build: ./user-service
+    image: microservices/user-service:1.0
+    container_name: user-service
+    ports:
+      - "3000:3000"
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  product-service:
+    build: ./product-service
+    image: microservices/product-service:1.0
+    container_name: product-service
+    ports:
+      - "3001:3001"
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  gateway-service:
+    build: ./gateway-service
+    image: microservices/gateway-service:1.0
+    container_name: gateway-service
+    ports:
+      - "3003:3003"
+    networks:
+      - microservices-net
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3003/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+networks:
+  microservices-net:
+    name: microservices-net
+    driver: bridge
